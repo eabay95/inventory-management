@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory Manager</title>
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+    <header class="header">
+        <div class="container header-content">
+            <h1>Inventory Manager</h1>
+            <span id="connection-status" class="connection-status">
+                Checking server...
+            </span>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Statistics -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <span>Total Products</span>
+                <h2 id="total-products">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Total Units</span>
+                <h2 id="total-units">0</h2>
+            </div>
+
+            <div class="stat-card">
+                <span>Inventory Value</span>
+                <h2 id="total-value">$0.00</h2>
+            </div>
+
+            <div class="stat-card warning-card">
+                <span>Low Stock</span>
+                <h2 id="low-stock-count">0</h2>
+            </div>
+        </section>
+
+        <div id="message" role="status" class="message" hidden></div>
+
+        <!-- Product management -->
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Products</h2>
+                <button id="add-product-btn" class="btn primary">
+                    + Add Product
+                </button>
+            </div>
+
+            <div class="filters">
+                <input type="search"
+                       id="search-input"
+                       aria-label="Search products"
+                       placeholder="Search name or SKU...">
+
+                <select id="category-filter"
+                        aria-label="Filter by category">
+                    <option value="">All Categories</option>
+                </select>
+
+                <button id="low-stock-btn" class="btn secondary"
+                        aria-pressed="false">
+                    Low Stock Only
+                </button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Value</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="products-body">
+                        <tr>
+                            <td colspan="8" class="empty">
+                                No products loaded
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Transaction history -->
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Transaction History</h2>
+                <button id="refresh-transactions-btn"
+                        class="btn secondary">
+                    Refresh
+                </button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Type</th>
+                            <th>Quantity</th>
+                            <th>Note</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactions-body">
+                        <tr>
+                            <td colspan="5" class="empty">
+                                No transactions loaded
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Product dialog -->
+    <dialog id="product-modal" class="modal">
+        <div class="modal-header">
+            <h2 id="product-modal-title">Add Product</h2>
+            <button class="close-btn"
+                    data-close="product-modal"
+                    aria-label="Close">&times;</button>
+        </div>
+
+        <form id="product-form">
+            <input type="hidden" id="product-id">
+
+            <label for="product-name">Product Name</label>
+            <input type="text" id="product-name" required>
+
+            <label for="product-sku">SKU</label>
+            <input type="text" id="product-sku" required>
+
+            <label for="product-category">Category</label>
+            <input type="text" id="product-category" required>
+
+            <label for="product-price">Price ($)</label>
+            <input type="number" id="product-price"
+                   min="0" step="0.01" required>
+
+            <div id="quantity-field">
+                <label for="product-quantity">Initial Quantity</label>
+                <input type="number" id="product-quantity"
+                       min="0" step="1" value="0" required>
+            </div>
+
+            <label for="product-reorder">Reorder Level</label>
+            <input type="number" id="product-reorder"
+                   min="0" step="1" value="5" required>
+
+            <div class="modal-actions">
+                <button type="button" class="btn secondary"
+                        data-close="product-modal">
+                    Cancel
+                </button>
+                <button type="submit" class="btn primary">
+                    Save Product
+                </button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Stock adjustment dialog -->
+    <dialog id="stock-modal" class="modal">
+        <div class="modal-header">
+            <h2>Adjust Stock</h2>
+            <button class="close-btn"
+                    data-close="stock-modal"
+                    aria-label="Close">&times;</button>
+        </div>
+
+        <form id="stock-form">
+            <input type="hidden" id="stock-product-id">
+
+            <p id="stock-product-name"></p>
+
+            <label for="stock-type">Transaction Type</label>
+            <select id="stock-type" required>
+                <option value="IN">Stock In</option>
+                <option value="OUT">Stock Out</option>
+            </select>
+
+            <label for="stock-quantity">Quantity</label>
+            <input type="number" id="stock-quantity"
+                   min="1" step="1" required>
+
+            <label for="stock-note">Note</label>
+            <textarea id="stock-note" rows="3"></textarea>
+
+            <div class="modal-actions">
+                <button type="button" class="btn secondary"
+                        data-close="stock-modal">
+                    Cancel
+                </button>
+                <button type="submit" class="btn primary">
+                    Confirm Adjustment
+                </button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>
